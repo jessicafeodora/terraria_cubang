@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TERRARIA — Agrotech Monitor</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<div class="page">
+
+  <!-- ═══ HEADER ═══════════════════════════════════════════ -->
+  <header>
+    <div class="logo-group">
+      <span class="logo-name">TERRARIA</span>
+      <span class="logo-sub">Agrotech Monitor v1.0</span>
+    </div>
+    <div class="header-status">
+      <div class="status-chip">
+        <div class="dot" id="statusDot"></div>
+        <span id="statusText">Menghubungkan...</span>
+      </div>
+      <div class="last-update" id="lastUpdate">—</div>
+    </div>
+  </header>
+
+  <!-- ═══ CONFIG BANNER ════════════════════════════════════ -->
+  <div class="config-banner">
+    <div class="cfg-group">
+      <label>Channel ID</label>
+      <input type="text" id="cfgChannel" placeholder="e.g. 2345678" />
+    </div>
+    <div class="cfg-group">
+      <label>Read Key</label>
+      <input type="text" id="cfgReadKey" placeholder="API Key Baca" />
+    </div>
+    <div class="cfg-group">
+      <label>Write Key</label>
+      <input type="text" id="cfgWriteKey" placeholder="API Key Tulis" />
+    </div>
+    <button class="btn-apply" onclick="applyConfig()">▶ Terapkan</button>
+  </div>
+
+  <!-- ═══ MAIN GRID ═════════════════════════════════════════ -->
+  <div class="dashboard-grid">
+
+    <!-- Col 1: Gauge Kelembaban Tanah -->
+    <div class="card" style="animation-delay:0.05s">
+      <div class="card-title">Sensor Analog</div>
+      <div class="card-label">Kelembaban Tanah</div>
+      <div class="gauge-wrap">
+        <div class="gauge-svg-wrap">
+          <svg class="gauge-svg" viewBox="0 0 240 145" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%"   stop-color="#E89951"/>
+                <stop offset="35%"  stop-color="#ECB65F"/>
+                <stop offset="65%"  stop-color="#F0E76F"/>
+                <stop offset="100%" stop-color="#A5CF83"/>
+              </linearGradient>
+            </defs>
+            <!-- Track -->
+            <path id="gaugeTrack"
+              d="M 28 128 A 92 92 0 0 1 212 128"
+              fill="none" stroke="#2a3a1a" stroke-width="16" stroke-linecap="round"/>
+            <!-- Fill -->
+            <path id="gaugeFill"
+              d="M 28 128 A 92 92 0 0 1 212 128"
+              fill="none" stroke="url(#gaugeGrad)" stroke-width="16" stroke-linecap="round"
+              stroke-dasharray="289" stroke-dashoffset="289"/>
+            <!-- Needle -->
+            <g id="gaugeNeedle" transform="rotate(-90 120 128)">
+              <line x1="120" y1="128" x2="120" y2="46" stroke="#ECB65F" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="120" cy="128" r="5" fill="#ECB65F"/>
+            </g>
+            <!-- Tick labels -->
+            <g font-family="JetBrains Mono,monospace" font-size="9" fill="#4a5e38" text-anchor="middle">
+              <text x="30"  y="140">0</text>
+              <text x="63"  y="108">25</text>
+              <text x="120" y="42">50</text>
+              <text x="177" y="108">75</text>
+              <text x="210" y="140">100</text>
+            </g>
+          </svg>
+          <div class="gauge-value-group">
+            <div class="gauge-num" id="soilVal">—</div>
+            <div class="gauge-unit">% RH</div>
+          </div>
+        </div>
+
+        <div class="gauge-status dry" id="soilStatus">MEMUAT...</div>
+
+        <div class="gauge-ranges">
+          <div class="range-row">
+            <div class="range-row-left">
+              <div class="range-dot" style="background:#E89951"></div>
+              Kering
+            </div>
+            <span>0 – 34%</span>
+          </div>
+          <div class="range-row">
+            <div class="range-row-left">
+              <div class="range-dot" style="background:#F0E76F"></div>
+              Optimal
+            </div>
+            <span>35 – 70%</span>
+          </div>
+          <div class="range-row">
+            <div class="range-row-left">
+              <div class="range-dot" style="background:#A5CF83"></div>
+              Basah
+            </div>
+            <span>71 – 100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col 2: Line Chart Suhu -->
+    <div class="card" style="animation-delay:0.12s">
+      <div class="card-title">Sensor DHT21</div>
+      <div class="card-label">Suhu Udara (°C)</div>
+      <div class="chart-wrap">
+        <canvas id="tempChart"></canvas>
+      </div>
+      <div class="chart-stats">
+        <div class="stat-box">
+          <div class="stat-label">Sekarang</div>
+          <div class="stat-val cur" id="tCur">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Min</div>
+          <div class="stat-val min" id="tMin">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Max</div>
+          <div class="stat-val max" id="tMax">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Rata-rata</div>
+          <div class="stat-val avg" id="tAvg">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Col 3: Relay Controls -->
+    <div class="controls-col">
+
+      <!-- Relay 1: Kipas -->
+      <div class="relay-card" style="animation-delay:0.20s">
+        <div class="card-title">Output Aktuator — CH1</div>
+        <div class="relay-header">
+          <div class="relay-icon">🌀</div>
+          <div class="relay-title-wrap">
+            <div class="relay-id">RELAY 1</div>
+            <div class="relay-name">Kipas Pendingin</div>
+          </div>
+          <div class="toggle-wrap">
+            <span class="toggle-label">OFF</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="relay1Toggle" onchange="toggleRelay(1, this.checked)" />
+              <div class="toggle-track"></div>
+            </label>
+            <span class="toggle-label active-label">ON</span>
+          </div>
+        </div>
+        <div class="relay-state-badge off" id="relay1Badge">● MATI</div>
+        <div class="relay-footer">
+          <div class="relay-auto-info">Auto: Suhu &gt; <span>30 °C</span></div>
+        </div>
+      </div>
+
+      <!-- Relay 2: Pompa -->
+      <div class="relay-card" style="animation-delay:0.28s">
+        <div class="card-title">Output Aktuator — CH2</div>
+        <div class="relay-header">
+          <div class="relay-icon">💧</div>
+          <div class="relay-title-wrap">
+            <div class="relay-id">RELAY 2</div>
+            <div class="relay-name">Pompa Air</div>
+          </div>
+          <div class="toggle-wrap">
+            <span class="toggle-label">OFF</span>
+            <label class="toggle-switch">
+              <input type="checkbox" id="relay2Toggle" onchange="toggleRelay(2, this.checked)" />
+              <div class="toggle-track"></div>
+            </label>
+            <span class="toggle-label active-label">ON</span>
+          </div>
+        </div>
+        <div class="relay-state-badge off" id="relay2Badge">● MATI</div>
+        <div class="relay-footer">
+          <div class="relay-auto-info">Auto: Kelembaban &lt; <span>35 %</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div><!-- /dashboard-grid -->
+
+  <!-- ═══ BOTTOM ROW ════════════════════════════════════════ -->
+  <div class="bottom-row">
+
+    <!-- Ringkasan -->
+    <div class="card" style="animation-delay:0.34s">
+      <div class="card-title">Ringkasan Sensor</div>
+      <div class="card-label" style="margin-bottom:16px">Pembacaan Terakhir</div>
+      <div class="mini-stat-grid">
+        <div class="mini-stat">
+          <div class="mini-stat-label">Kelembaban Tanah</div>
+          <div class="mini-stat-val" style="color:var(--green)"  id="mSoil">— %</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-label">Suhu Udara</div>
+          <div class="mini-stat-val" style="color:var(--amber)"  id="mTemp">— °C</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-label">Kipas</div>
+          <div class="mini-stat-val" style="font-size:1.1rem"    id="mFan">—</div>
+        </div>
+        <div class="mini-stat">
+          <div class="mini-stat-label">Pompa</div>
+          <div class="mini-stat-val" style="font-size:1.1rem"    id="mPump">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Log -->
+    <div class="card" style="animation-delay:0.40s">
+      <div class="card-title">Log Aktivitas</div>
+      <div class="card-label">Event Sistem</div>
+      <div class="log-wrap" id="logWrap">
+        <div class="log-entry info">
+          <span class="ts">--:--:--</span>
+          <span class="msg">Sistem dimulai. Masukkan konfigurasi ThingSpeak.</span>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /bottom-row -->
+
+  <!-- ═══ FOOTER ════════════════════════════════════════════ -->
+  <footer>
+    <div class="footer-brand">
+      <strong>TERRARIA</strong> — Agrotech Monitoring &amp; Control System
+    </div>
+    <div class="footer-info">
+      Created by PSMURO · Universitas Gunadarma ·
+      Refresh: <span id="refreshCounter">30</span>s
+    </div>
+  </footer>
+
+</div><!-- /page -->
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
